@@ -93,6 +93,19 @@ class OpenAIChat:
             args, extra = parse_arguments(fn.arguments)
             calls.append(ToolCall(id=tc.id or uuid.uuid4().hex, name=fn.name, arguments=args, extra=extra))
         meta = {}
+        usage = getattr(resp, "usage", None)
+        if usage is not None:
+            prompt_details = getattr(usage, "prompt_tokens_details", None)
+            completion_details = getattr(usage, "completion_tokens_details", None)
+            fields = {
+                "input_tokens": getattr(usage, "prompt_tokens", None),
+                "output_tokens": getattr(usage, "completion_tokens", None),
+                "total_tokens": getattr(usage, "total_tokens", None),
+                "cached_input_tokens": getattr(prompt_details, "cached_tokens", None),
+                "reasoning_tokens": getattr(completion_details, "reasoning_tokens", None),
+            }
+            meta["usage"] = {k: v for k, v in fields.items()
+                             if type(v) is int and v >= 0}
         reasoning = (msg.model_extra or {}).get("reasoning_content")
         if reasoning and calls:
             meta["reasoning_content"] = reasoning
